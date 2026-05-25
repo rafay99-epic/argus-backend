@@ -1,0 +1,32 @@
+# docker-compose for argus-backend.
+#
+# Use this for:
+#   - Local development against your real TrueNAS instance
+#   - Deploying to TrueNAS via SSH + docker compose
+#
+# For TrueNAS "Custom App" deployments via the web UI, use the same env vars
+# and port mapping shown below.
+
+services:
+  argus-backend:
+    build: .
+    image: argus-backend:latest
+    container_name: argus-backend
+    restart: unless-stopped
+    ports:
+      - '4000:4000'
+    environment:
+      TRUENAS_HOST: ${TRUENAS_HOST}
+      TRUENAS_API_KEY: ${TRUENAS_API_KEY}
+      TRUENAS_USE_SSL: ${TRUENAS_USE_SSL:-true}
+      PORT: 4000
+      HOST: 0.0.0.0
+      ARGUS_API_TOKEN: ${ARGUS_API_TOKEN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      NODE_ENV: production
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--tries=1', '--spider', 'http://localhost:4000/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

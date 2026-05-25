@@ -1,0 +1,28 @@
+# Source-only files needed by build stage
+node_modules
+dist
+.git
+.github
+.vscode
+.idea
+.cursor
+.claude
+
+# Local env files (never bake into image)
+.env
+.env.local
+.env.*.local
+
+# Editor / OS
+.DS_Store
+*.log
+
+# Docs (not needed at runtime)
+README.md
+CLAUDE.md
+LICENSE
+
+# Test files
+**/*.test.ts
+**/__tests__
+coverage
