@@ -24,6 +24,18 @@ const INITIAL_RECONNECT_DELAY_MS = 1_000;
 const MAX_RECONNECT_DELAY_MS = 30_000;
 const HEARTBEAT_INTERVAL_MS = 30_000;
 
+/**
+ * Maximum size of a single incoming WebSocket frame we will parse,
+ * in bytes (5 MB). Defense against a malformed or malicious upstream
+ * sending an unbounded payload. TrueNAS responses are typically small;
+ * legitimate responses approaching this size would already indicate
+ * a misuse of the API.
+ */
+const MAX_MESSAGE_BYTES = 5 * 1024 * 1024;
+
+/** Wrap around well before Number.MAX_SAFE_INTEGER. */
+const MAX_REQUEST_ID = Number.MAX_SAFE_INTEGER - 1;
+
 export class TrueNasClient {
   private ws: WebSocket | null = null;
   private nextId = 1;
@@ -73,6 +85,16 @@ export class TrueNasClient {
         .catch((err: unknown) => {
           const error = err instanceof Error ? err : new Error(String(err));
           logger.error('Authentication failed', { error: error.message });
+          // Clear the cached promise so subsequent connect() calls start
+          // a fresh socket instead of returning the rejected one. Also
+          // close the underlying socket explicitly — otherwise it stays
+          // open in a half-broken state until TrueNAS times us out.
+          this.connectPromise = null;
+          try {
+            ws.close();
+          } catch {
+            // ignore close errors during cleanup
+          }
           onFail(error);
           this.scheduleReconnect();
         });
@@ -106,6 +128,10 @@ export class TrueNasClient {
 
   private handleMessage(data: unknown): void {
     if (typeof data !== 'string') {
+      return;
+    }
+    if (data.length > MAX_MESSAGE_BYTES) {
+      logger.warn('Dropped oversized WebSocket message', { bytes: data.length });
       return;
     }
     let parsed: JsonRpcResponse;
@@ -148,13 +174,21 @@ export class TrueNasClient {
     return this.callRaw<T>(method, params);
   }
 
+  /** Allocate the next JSON-RPC request id, wrapping safely. */
+  private allocateId(): number {
+    if (this.nextId >= MAX_REQUEST_ID) {
+      this.nextId = 1;
+    }
+    return this.nextId++;
+  }
+
   /** Internal: send a request without waiting for auth (used during auth itself). */
   private callRaw<T>(method: string, params: unknown[]): Promise<T> {
     const ws = this.ws;
     if (ws?.readyState !== WebSocket.OPEN) {
       return Promise.reject(new Error('WebSocket not open'));
     }
-    const id = this.nextId++;
+    const id = this.allocateId();
     const req: JsonRpcRequest = { jsonrpc: '2.0', id, method, params };
 
     return new Promise<T>((resolve, reject) => {

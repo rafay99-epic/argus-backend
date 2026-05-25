@@ -6,6 +6,7 @@
  * - Single long-lived WS connection, auto-reconnect on failure
  */
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { logger as honoLogger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
@@ -33,6 +34,15 @@ app.use(
   }),
 );
 app.use('*', secureHeaders());
+// All routes are GET-only, so any body is suspicious. Reject anything
+// over 1 KB as defense in depth against accidental or hostile clients.
+app.use(
+  '*',
+  bodyLimit({
+    maxSize: 1024,
+    onError: (c) => c.json({ error: 'Request body too large' }, 413),
+  }),
+);
 app.use('*', honoLogger());
 
 // Routes

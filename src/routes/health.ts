@@ -1,12 +1,17 @@
 import { Hono } from 'hono';
 import { truenas } from '@/truenas/client';
 import { ping } from '@/truenas/methods';
+import { logger } from '@/utils/logger';
 
 export const healthRoutes = new Hono();
 
 /**
- * Liveness probe for Docker/healthchecks. Always returns 200 if the
- * backend process is up. Does NOT depend on TrueNAS reachability.
+ * Liveness probe for Docker / orchestrator healthchecks.
+ * Returns 200 if the backend process is up. Does NOT depend on
+ * TrueNAS reachability.
+ *
+ * Intentionally unauthenticated — public readiness signals are
+ * the standard pattern for container orchestrators.
  */
 healthRoutes.get('/health', (c) =>
   c.json({
@@ -17,23 +22,24 @@ healthRoutes.get('/health', (c) =>
 );
 
 /**
- * Readiness probe: returns 200 only if the TrueNAS WebSocket
- * is connected and responsive. Use this for "is the upstream OK?".
+ * Readiness probe: returns 200 only if the TrueNAS WebSocket is
+ * connected and responsive. Use for "is the upstream OK?".
+ *
+ * Intentionally returns no error detail — full reason is logged
+ * server-side. Clients only learn `ok` vs `unavailable` to avoid
+ * leaking upstream internals to unauthenticated probes.
  */
 healthRoutes.get('/ready', async (c) => {
   if (!truenas.isConnected()) {
-    return c.json({ status: 'unavailable', reason: 'TrueNAS WebSocket not connected' }, 503);
+    return c.json({ status: 'unavailable' }, 503);
   }
   try {
     await ping();
     return c.json({ status: 'ok' });
   } catch (err) {
-    return c.json(
-      {
-        status: 'unavailable',
-        reason: err instanceof Error ? err.message : 'unknown error',
-      },
-      503,
-    );
+    logger.warn('Readiness check failed', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return c.json({ status: 'unavailable' }, 503);
   }
 });
