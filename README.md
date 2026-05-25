@@ -71,13 +71,37 @@ Authorization: Bearer <token>
 
 ## Deploy as a published image (recommended)
 
-The image is built by CI on every push to `main` and published to GitHub Container Registry:
+The image is built by CI on every push to `main` and published to GitHub Container Registry under three tags:
+
+| Tag                       | Meaning                                                                 | When to use                                               |
+| ------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| `:0.0.N` (e.g. `:0.0.13`) | Immutable, one tag per commit. `N` is the total commit count on `main`. | Production. Pin to a known version, get explicit updates. |
+| `:latest`                 | Floating, always points at the newest `:0.0.N`.                         | Development / convenience.                                |
+| `:sha-abcdef1`            | Immutable, one tag per commit SHA.                                      | Forensics / rollback by commit.                           |
+
+The version is also baked into the running image at build time and surfaced via:
+
+- The `version` field in `GET /health` response
+- The `version` key in the startup log line
+- The `org.opencontainers.image.version` label on the image
 
 ```
-ghcr.io/rafay99-epic/argus-backend:latest
+ghcr.io/rafay99-epic/argus-backend:latest      # newest
+ghcr.io/rafay99-epic/argus-backend:0.0.13      # specific version
 ```
 
 It is `linux/amd64`, multi-stage built from `oven/bun:1.3-alpine`, ~70 MB.
+
+### Updating an existing deployment
+
+The cleanest update path uses versioned tags, not `:latest`:
+
+1. Check the latest version on the [package page](https://github.com/rafay99-epic/argus-backend/pkgs/container/argus-backend) — e.g. `0.0.42`
+2. **TrueNAS Custom App:** Edit the app → Image Configuration → **Image Tag** → change from the old version to the new one → Save. TrueNAS pulls the new tag and recreates the container.
+3. **docker-compose:** edit `compose.yml` (or your `.env`) to pin the new tag, then `docker compose pull && docker compose up -d`.
+4. Verify with `curl http://<host>:<port>/health` — the response includes the version that's actually running.
+
+If you stay on `:latest`, force a re-pull by stopping and starting the app (TrueNAS) or `docker compose pull && up -d --force-recreate` (compose). With Pull Policy `Always` set in TrueNAS, a restart is enough.
 
 ### Option 1 — TrueNAS Scale Custom App (production)
 
