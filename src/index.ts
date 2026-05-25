@@ -8,7 +8,8 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger as honoLogger } from 'hono/logger';
-import { env } from '@/config/env';
+import { secureHeaders } from 'hono/secure-headers';
+import { env, getCorsOrigins } from '@/config/env';
 import { logger } from '@/utils/logger';
 import { truenas } from '@/truenas/client';
 import { healthRoutes } from '@/routes/health';
@@ -19,8 +20,19 @@ import { metricsRoutes } from '@/routes/metrics';
 
 const app = new Hono();
 
+const corsOrigins = getCorsOrigins();
+
 // Middleware
-app.use('*', cors({ origin: '*', allowMethods: ['GET'], allowHeaders: ['Authorization'] }));
+app.use(
+  '*',
+  cors({
+    origin: corsOrigins,
+    allowMethods: ['GET', 'OPTIONS'],
+    allowHeaders: ['Authorization', 'Content-Type'],
+    maxAge: 600,
+  }),
+);
+app.use('*', secureHeaders());
 app.use('*', honoLogger());
 
 // Routes
@@ -33,9 +45,23 @@ app.route('/', metricsRoutes);
 // 404
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 
-// Error handler
+/**
+ * Error handler.
+ *
+ * In production we return a generic message so we don't leak internal
+ * details such as TrueNAS error text. In non-production we return the
+ * real message to make debugging easier. The full error including the
+ * stack is always logged.
+ */
 app.onError((err, c) => {
-  logger.error('Unhandled error', { error: err.message, stack: err.stack });
+  logger.error('Unhandled error', {
+    error: err.message,
+    stack: err.stack,
+    path: c.req.path,
+  });
+  if (env.NODE_ENV === 'production') {
+    return c.json({ error: 'Internal server error' }, 500);
+  }
   return c.json({ error: err.message }, 500);
 });
 
@@ -45,7 +71,16 @@ function start(): void {
     host: env.HOST,
     port: env.PORT,
     truenas: env.TRUENAS_HOST,
+    cors: corsOrigins,
+    nodeEnv: env.NODE_ENV,
   });
+
+  if (!env.ARGUS_API_TOKEN) {
+    logger.warn(
+      'ARGUS_API_TOKEN is not set — all routes are open. ' +
+        'Set this in production unless access is gated at the network layer.',
+    );
+  }
 
   // Connect to TrueNAS on startup. Don't block server start if it fails —
   // the client will keep retrying in the background.

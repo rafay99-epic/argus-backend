@@ -4,6 +4,8 @@
  */
 import { z } from 'zod';
 
+const MIN_TOKEN_LENGTH = 16;
+
 const EnvSchema = z.object({
   // TrueNAS connection
   TRUENAS_HOST: z.string().min(1, 'TRUENAS_HOST is required'),
@@ -23,8 +25,27 @@ const EnvSchema = z.object({
     .pipe(z.number().int().positive()),
   HOST: z.string().optional().default('0.0.0.0'),
 
-  // Auth (optional). If set, clients must send Authorization: Bearer <token>
-  ARGUS_API_TOKEN: z.string().optional().default(''),
+  /**
+   * Optional bearer token. If set, clients must send
+   * `Authorization: Bearer <token>` on every protected route.
+   * Must be at least 16 characters to be accepted.
+   */
+  ARGUS_API_TOKEN: z
+    .string()
+    .optional()
+    .default('')
+    .refine(
+      (v) => v === '' || v.length >= MIN_TOKEN_LENGTH,
+      `ARGUS_API_TOKEN must be at least ${String(MIN_TOKEN_LENGTH)} characters when set`,
+    ),
+
+  /**
+   * CORS allowed origins. Comma-separated list, or `*` for any origin.
+   * Defaults to `*` because the typical deployment is on a private
+   * network. Tighten this in any deployment that is reachable from
+   * untrusted networks.
+   */
+  CORS_ORIGIN: z.string().optional().default('*'),
 
   // Logging / environment
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional().default('info'),
@@ -46,3 +67,13 @@ function parseEnv(): Env {
 }
 
 export const env = parseEnv();
+
+/** Parsed CORS origins. `*` means "any". */
+export function getCorsOrigins(): string[] | '*' {
+  if (env.CORS_ORIGIN.trim() === '*') {
+    return '*';
+  }
+  return env.CORS_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter((o) => o.length > 0);
+}
