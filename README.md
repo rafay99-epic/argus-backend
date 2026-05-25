@@ -172,17 +172,21 @@ If `/health` returns 200 but `/ready` returns 503, the backend is up but cannot 
 
 ## Environment
 
-| Variable          | Required | Default      | Description                                                                                               |
-| ----------------- | -------- | ------------ | --------------------------------------------------------------------------------------------------------- |
-| `TRUENAS_HOST`    | yes      | —            | TrueNAS host (`192.168.x.x`, `truenas.local`, or Tailscale hostname)                                      |
-| `TRUENAS_API_KEY` | yes      | —            | TrueNAS API key — Settings → API Keys → Add                                                               |
-| `TRUENAS_USE_SSL` | no       | `true`       | `true` = `wss://`, `false` = `ws://`                                                                      |
-| `PORT`            | no       | `4000`       | HTTP port (inside the container)                                                                          |
-| `HOST`            | no       | `0.0.0.0`    | Bind address                                                                                              |
-| `ARGUS_API_TOKEN` | no       | _empty_      | Optional bearer token — when set, all routes except `/health` require it. Must be at least 16 characters. |
-| `CORS_ORIGIN`     | no       | `*`          | Allowed CORS origins. Comma-separated, or `*` for any.                                                    |
-| `LOG_LEVEL`       | no       | `info`       | `debug \| info \| warn \| error`                                                                          |
-| `NODE_ENV`        | no       | `production` | Standard Node env signal                                                                                  |
+| Variable               | Required | Default      | Description                                                                                               |
+| ---------------------- | -------- | ------------ | --------------------------------------------------------------------------------------------------------- |
+| `TRUENAS_HOST`         | yes      | —            | TrueNAS host (`192.168.x.x`, `truenas.local`, or Tailscale hostname)                                      |
+| `TRUENAS_API_KEY`      | yes      | —            | TrueNAS API key — Settings → API Keys → Add                                                               |
+| `TRUENAS_USE_SSL`      | no       | `true`       | `true` = `wss://`, `false` = `ws://`                                                                      |
+| `PORT`                 | no       | `4000`       | HTTP port (inside the container)                                                                          |
+| `HOST`                 | no       | `0.0.0.0`    | Bind address                                                                                              |
+| `ARGUS_API_TOKEN`      | no       | _empty_      | Optional bearer token — when set, all routes except `/health` require it. Must be at least 16 characters. |
+| `CORS_ORIGIN`          | no       | `*`          | Allowed CORS origins. Comma-separated, or `*` for any.                                                    |
+| `TRUST_PROXY`          | no       | `false`      | Trust `X-Forwarded-For` / `X-Real-IP` for client IP. Only enable behind a reverse proxy.                  |
+| `RATE_LIMIT_WINDOW_MS` | no       | `60000`      | Rate limit window in milliseconds.                                                                        |
+| `RATE_LIMIT_MAX`       | no       | `60`         | Max requests per window per client IP.                                                                    |
+| `REQUEST_TIMEOUT_MS`   | no       | `30000`      | Per-request timeout before returning 504.                                                                 |
+| `LOG_LEVEL`            | no       | `info`       | `debug \| info \| warn \| error`                                                                          |
+| `NODE_ENV`             | no       | `production` | Standard Node env signal                                                                                  |
 
 `NODE_TLS_REJECT_UNAUTHORIZED=0` is set in the published image to accept TrueNAS's self-signed certificate. This is intentional and only safe because the backend talks to TrueNAS over a private network (LAN or Tailscale); the public-facing surface is the REST API, which can be gated with `ARGUS_API_TOKEN`.
 

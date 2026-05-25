@@ -1,0 +1,58 @@
+version: 2
+
+updates:
+  # JavaScript dependencies
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Karachi
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - automated
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      # Group all minor and patch updates into a single PR.
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Karachi
+    open-pull-requests-limit: 5
+    labels:
+      - ci
+      - dependencies
+      - automated
+    commit-message:
+      prefix: ci
+      include: scope
+
+  # Docker base image
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Karachi
+    open-pull-requests-limit: 5
+    labels:
+      - docker
+      - dependencies
+      - automated
+    commit-message:
+      prefix: chore
+      include: scope
