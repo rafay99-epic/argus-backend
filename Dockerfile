@@ -45,6 +45,9 @@ USER argus
 
 ENV NODE_ENV=production
 ENV PORT=4000
+# Accept TrueNAS self-signed cert. Traffic is still encrypted by Tailscale's
+# WireGuard tunnel, and the endpoint is reachable only inside the tailnet.
+ENV NODE_TLS_REJECT_UNAUTHORIZED=0
 EXPOSE 4000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

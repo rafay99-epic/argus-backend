@@ -6,8 +6,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "bun --hot src/index.ts",
-    "start": "bun src/index.ts",
+    "dev": "NODE_TLS_REJECT_UNAUTHORIZED=0 bun --hot src/index.ts",
+    "start": "NODE_TLS_REJECT_UNAUTHORIZED=0 bun src/index.ts",
     "build": "bun build src/index.ts --outdir=dist --target=bun",
     "test": "bun test",
     "type-check": "tsc --noEmit",
