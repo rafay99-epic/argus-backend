@@ -47,6 +47,42 @@ const EnvSchema = z.object({
    */
   CORS_ORIGIN: z.string().optional().default('*'),
 
+  /**
+   * If true, trust `X-Forwarded-For` / `X-Real-IP` headers for the
+   * client IP (used by rate limiting and access logs). Only enable
+   * this when the service runs behind a reverse proxy that strips
+   * inbound forwarding headers.
+   */
+  TRUST_PROXY: z
+    .string()
+    .optional()
+    .default('false')
+    .transform((v) => v === 'true'),
+
+  /** Rate limit window in milliseconds. Default: 1 minute. */
+  RATE_LIMIT_WINDOW_MS: z
+    .string()
+    .optional()
+    .default('60000')
+    .transform((v) => Number.parseInt(v, 10))
+    .pipe(z.number().int().positive()),
+
+  /** Maximum requests per window per client IP. Default: 60. */
+  RATE_LIMIT_MAX: z
+    .string()
+    .optional()
+    .default('60')
+    .transform((v) => Number.parseInt(v, 10))
+    .pipe(z.number().int().positive()),
+
+  /** Per-request timeout in milliseconds. Default: 30 seconds. */
+  REQUEST_TIMEOUT_MS: z
+    .string()
+    .optional()
+    .default('30000')
+    .transform((v) => Number.parseInt(v, 10))
+    .pipe(z.number().int().positive()),
+
   // Logging / environment
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional().default('info'),
   NODE_ENV: z.enum(['development', 'production', 'test']).optional().default('production'),
