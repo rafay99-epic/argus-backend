@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { truenas } from '@/truenas/client';
 import { ping } from '@/truenas/methods';
 import { logger } from '@/utils/logger';
+import { ARGUS_VERSION } from '@/version';
 
 export const healthRoutes = new Hono();
 
@@ -10,6 +11,9 @@ export const healthRoutes = new Hono();
  * Returns 200 if the backend process is up. Does NOT depend on
  * TrueNAS reachability.
  *
+ * Also reports the build version so operators can confirm at a
+ * glance which image is actually running after a deploy.
+ *
  * Intentionally unauthenticated — public readiness signals are
  * the standard pattern for container orchestrators.
  */
@@ -17,6 +21,7 @@ healthRoutes.get('/health', (c) =>
   c.json({
     status: 'ok',
     service: 'argus-backend',
+    version: ARGUS_VERSION,
     timestamp: new Date().toISOString(),
   }),
 );

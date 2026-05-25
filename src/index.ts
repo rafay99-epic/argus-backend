@@ -18,6 +18,7 @@ import { env, getCorsOrigins } from '@/config/env';
 import { logger } from '@/utils/logger';
 import { getClientIp } from '@/utils/client-ip';
 import { truenas } from '@/truenas/client';
+import { ARGUS_VERSION } from '@/version';
 import { healthRoutes } from '@/routes/health';
 import { systemRoutes } from '@/routes/system';
 import { poolsRoutes } from '@/routes/pools';
@@ -135,6 +136,7 @@ app.onError((err, c) => {
 // Boot
 function start(): void {
   logger.info('Starting argus-backend', {
+    version: ARGUS_VERSION,
     host: env.HOST,
     port: env.PORT,
     truenas: env.TRUENAS_HOST,
