@@ -5,7 +5,7 @@
 ############################
 # Stage 1: install deps
 ############################
-FROM oven/bun:1.3-alpine AS deps
+FROM oven/bun:1.4-alpine AS deps
 WORKDIR /app
 
 # Copy lockfile + package.json for cache efficiency
@@ -15,7 +15,7 @@ RUN bun install --frozen-lockfile --production
 ############################
 # Stage 2: build (full deps for type-checking + bundling)
 ############################
-FROM oven/bun:1.3-alpine AS build
+FROM oven/bun:1.4-alpine AS build
 WORKDIR /app
 
 COPY package.json bun.lock ./
@@ -30,7 +30,7 @@ RUN bun build src/index.ts --outdir=dist --target=bun --minify
 ############################
 # Stage 3: runtime
 ############################
-FROM oven/bun:1.3-alpine AS runtime
+FROM oven/bun:1.4-alpine AS runtime
 WORKDIR /app
 
 # Build version, supplied by CI as --build-arg VERSION=0.0.<N>.
